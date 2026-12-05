@@ -86,7 +86,7 @@ body:not(.locked) .chat{display:none}
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const PFX='kinozal-v2-',U=.055,SW=16,SH=9,SY=5.8,SZ=-12;
+const PFX='kinozal-v3-',U=.055,SW=16,SH=9,SY=5.8,SZ=-12;
 const SKINS=[
  {n:'Стив',skin:'#c68a64',hair:'#4b3621',shirt:'#2fa3b3',pants:'#3a3f9c',eye:'#4a3fa8',arm:4},
  {n:'Алекс',skin:'#e8b98f',hair:'#c0702d',shirt:'#5aa83c',pants:'#6b4a2b',eye:'#2f8a3c',arm:3}];
@@ -228,6 +228,7 @@ function say(t,who){const d=document.createElement('div');d.innerHTML=who?'<b></
   setTimeout(()=>d.remove(),14000)}
 
 /* ---------- сеть ---------- */
+const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:openrelay.metered.ca:80'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
 function code4(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function err(t){$('err').textContent=t}
 function enter(){$('lobby').style.display='none';$('hall').style.display='block';$('roomCode').textContent=code;initScene()}
@@ -252,11 +253,11 @@ function onMsg(m,from){
   else if(m.t==='pause')remote(()=>setTimeTo(m.time,false))}
 function wire(c){conns.push(c);c.on('data',d=>onMsg(JSON.parse(d),c));
   c.on('close',()=>{conns=conns.filter(x=>x!==c);const p=people[c.peer];if(p){delete people[c.peer];say(p.n+' ушёл');pushRoster()}})}
-function createRoom(){isHost=true;code=code4();myId='host';peer=new Peer(PFX+code);
+function createRoom(){isHost=true;code=code4();myId='host';peer=new Peer(PFX+code,ICE);
   peer.on('open',()=>{enter();pushRoster();say('Зал создан. Код: '+code+'. Отправь его друзьям.')});
   peer.on('connection',wire);
   peer.on('error',e=>{if(e.type==='unavailable-id')createRoom();else err('Ошибка сети: '+e.type)})}
-function joinRoom(c){code=c.toUpperCase();peer=new Peer();
+function joinRoom(c){code=c.toUpperCase();peer=new Peer(undefined,ICE);
   peer.on('open',id=>{hostConn=peer.connect(PFX+code,{reliable:true});
     hostConn.on('open',()=>{myId=id;enter();hostConn.send(JSON.stringify({t:'hello',name:myName,skin:mySkin}));say('Ты в зале '+code)});
     hostConn.on('data',d=>onMsg(JSON.parse(d)));hostConn.on('close',()=>say('Хост закрыл зал'));
