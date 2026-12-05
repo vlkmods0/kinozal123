@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Кинозал — смотрим вместе</title>
+<title>Кинозал 3D — смотрим вместе</title>
 <style>
 :root{--bg:#14070b;--velvet:#4a0f1c;--velvet2:#2a0810;--gold:#e6b655;--ivory:#f5ead6;--mute:#b9a48a;--line:#5a2a33}
 *{box-sizing:border-box;margin:0}
@@ -15,36 +15,42 @@ button,input{font:inherit;color:inherit}
 .lobby h1{font-size:44px;margin-bottom:6px}
 .lobby p{color:var(--mute);margin-bottom:18px}
 .box{display:flex;flex-direction:column;gap:10px}
-input{background:var(--velvet2);border:1px solid var(--line);border-radius:6px;padding:11px 13px;width:100%}
+input{background:var(--velvet2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
 input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-button{background:var(--gold);color:#2a1604;border:0;border-radius:6px;padding:11px 16px;cursor:pointer;font-weight:700}
+button{background:var(--gold);color:#2a1604;border:0;border-radius:6px;padding:10px 16px;cursor:pointer;font-weight:700}
 button.ghost{background:transparent;color:var(--ivory);border:1px solid var(--line)}
-.or{color:var(--mute)}
-#err{color:#ff9b8a;min-height:20px}
+.or{color:var(--mute)}#err{color:#ff9b8a;min-height:20px}
 .skins{display:flex;gap:14px;justify-content:center;margin-bottom:4px}
 .skin{background:var(--velvet2);border:2px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer;color:var(--ivory)}
 .skin canvas{display:block;width:72px;height:72px;image-rendering:pixelated;margin:0 auto 6px}
 .skin.on{border-color:var(--gold);box-shadow:0 0 18px rgba(230,182,85,.35)}
 #hall{position:absolute;inset:0;display:none}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
-.top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:10px 14px;background:linear-gradient(#14070bcc,transparent);z-index:3;align-items:center}
-.top input{flex:1}
-.room{color:var(--mute);white-space:nowrap}
-.room b{color:var(--gold);letter-spacing:2px}
-#screen{position:absolute;background:#000;z-index:2;overflow:hidden}
+#screen{position:fixed;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:#000;z-index:2;visibility:hidden;overflow:hidden}
 #screen iframe,#screen video,#screen #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
-.hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);padding:20px}
-.chat{position:absolute;left:12px;bottom:12px;width:300px;max-width:calc(100% - 24px);z-index:3;background:#14070bd9;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column}
-#log{height:140px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:5px;font-size:14px}
-#log div{word-break:break-word}#log b{color:var(--gold)}#log .sys{color:var(--mute);font-style:italic}
-.chat form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+body.locked #screen{pointer-events:none}
+.hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mute);padding:40px;font-size:30px}
+.top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:10px 14px;background:linear-gradient(#14070bdd,transparent);z-index:4;align-items:center}
+.top input{flex:1}.room{color:var(--mute);white-space:nowrap}.room b{color:var(--gold);letter-spacing:2px}
+#cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border:2px solid #fff9;border-radius:50%;z-index:4;display:none;pointer-events:none}
+body.locked #cross{display:block}
+#prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);z-index:4;background:#14070bcc;border:1px solid var(--gold);padding:6px 14px;border-radius:6px;display:none;pointer-events:none}
+#start{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;background:#14070bee;border:1px solid var(--gold);border-radius:10px;padding:14px 20px;text-align:center;cursor:pointer;max-width:92%}
+body.locked #start{display:none}
+#start b{color:var(--gold)}#start small{display:block;color:var(--mute);margin-top:4px}
+.chat{position:absolute;left:12px;bottom:12px;width:300px;z-index:4;pointer-events:none}
+body:not(.locked) .chat{display:none}
+#log{display:flex;flex-direction:column;gap:3px;font-size:14px;text-shadow:0 1px 3px #000;margin-bottom:6px}
+#log div{background:#14070b99;padding:2px 8px;border-radius:4px;word-break:break-word}#log b{color:var(--gold)}#log .sys{color:var(--mute);font-style:italic}
+.chatbox{position:absolute;left:12px;bottom:12px;width:300px;z-index:5}
+.chatbox input{background:#14070bdd}
 </style>
 </head>
 <body>
 
 <section class="lobby" id="lobby">
-  <h1>Кинозал</h1>
-  <p>Смотрите YouTube, Twitch или видео-ссылки вместе. Выбери героя и садись в кресло.</p>
+  <h1>Кинозал 3D</h1>
+  <p>Ходи по залу, прыгай, садись на места клавишей E и смотри видео вместе с друзьями.</p>
   <div class="box">
     <div class="skins">
       <button class="skin on" data-s="0"><canvas width="8" height="8"></canvas>Стив</button>
@@ -61,131 +67,199 @@ button.ghost{background:transparent;color:var(--ivory);border:1px solid var(--li
 
 <section id="hall">
   <canvas id="c"></canvas>
-  <div id="screen"><div class="hint" id="hint">Экран выключен. Вставь ссылку сверху — она включится у всех.</div></div>
+  <div id="screen"><div class="hint">Экран выключен.<br>Нажми Esc, вставь ссылку сверху и жми «Включить».</div></div>
   <div class="top">
-    <span class="room">Код зала: <b id="roomCode"></b></span>
+    <span class="room">Зал: <b id="roomCode"></b></span>
     <input id="url" placeholder="Ссылка: YouTube, Twitch или .mp4" autocomplete="off">
     <button id="load">Включить</button>
     <button class="ghost" id="copy">Скопировать код</button>
   </div>
-  <div class="chat">
-    <div id="log"></div>
-    <form id="chatForm"><input id="msg" placeholder="Сообщение" maxlength="200" autocomplete="off"><button>OK</button></form>
-  </div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div class="chat"><div id="log"></div></div>
+  <div class="chatbox"><input id="msg" placeholder="Enter — написать в чат" maxlength="200" autocomplete="off" style="display:none"></div>
+  <div id="start"><b>Кликни, чтобы ходить</b>
+    <small>WASD — ходить · Shift — бег · Пробел — прыжок · E — сесть/встать · Enter — чат · Esc — мышь (ссылка, Play)</small></div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const PFX='kinozal-v1-';
+const PFX='kinozal-v2-',U=.055,SW=16,SH=9,SY=5.8,SZ=-12;
 const SKINS=[
- {n:'Стив',skin:'#c68a64',hair:'#4b3621',shirt:'#2fa3b3',pants:'#3a3f9c',eye:'#4a3fa8',arm:.4},
- {n:'Алекс',skin:'#e8b98f',hair:'#c0702d',shirt:'#5aa83c',pants:'#6b4a2b',eye:'#2f8a3c',arm:.3}];
+ {n:'Стив',skin:'#c68a64',hair:'#4b3621',shirt:'#2fa3b3',pants:'#3a3f9c',eye:'#4a3fa8',arm:4},
+ {n:'Алекс',skin:'#e8b98f',hair:'#c0702d',shirt:'#5aa83c',pants:'#6b4a2b',eye:'#2f8a3c',arm:3}];
 let peer,isHost=false,code='',myName='',mySkin=0,myId='',conns=[],hostConn=null,people={};
-let yt=null,ytReady=false,vid=null,kind='',quiet=false,current=null,roster=[];
+let yt=null,ytReady=false,vid=null,kind='',quiet=false,current=null;
 
 /* ---------- лицо Minecraft 8x8 ---------- */
 function drawFace(cv,S){const x=cv.getContext('2d');x.imageSmoothingEnabled=false;
   const p=(c,a,b,w=1,h=1)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
   p(S.skin,0,0,8,8);p(S.hair,0,0,8,2);p(S.hair,0,2,1,1);p(S.hair,7,2,1,1);
-  p('#fff',1,4,2,1);p('#fff',5,4,2,1);p(S.eye,2,4,1,1);p(S.eye,5,4,1,1);
-  p('#00000022',3,5,2,1);p('#7a3b2a',3,6,2,1)}
+  p('#fff',1,4,2,1);p('#fff',5,4,2,1);p(S.eye,2,4,1,1);p(S.eye,5,4,1,1);p('#00000022',3,5,2,1);p('#7a3b2a',3,6,2,1)}
 document.querySelectorAll('.skin').forEach((b,i)=>{drawFace(b.querySelector('canvas'),SKINS[i]);
   b.onclick=()=>{mySkin=i;document.querySelectorAll('.skin').forEach(e=>e.classList.toggle('on',e===b))}});
 
-/* ---------- 3D-зал ---------- */
-let renderer,scene,camera,avatars=new THREE.Group(),bodies={},hop={};
-const SW=16,SH=9,SCY=6.6,SZ=-5;
+/* ---------- мир ---------- */
+let renderer,scene,camera,cvs,clock;
 const lam=c=>new THREE.MeshLambertMaterial({color:c});
 const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o};
-function seatPos(i){const r=Math.floor(i/6),c=i%6;return{x:(c-2.5)*2.4,y:r*.4,z:-1+r*2.2}}
+const seats=[];for(let r=0;r<4;r++)for(let c=0;c<8;c++){const h=.4*(r+1);seats.push({x:(c-3.5)*2,z:r*2.4+.2,top:h+.5})}
+function ground(x,z){for(let r=0;r<4;r++)if(Math.abs(x)<=9.5&&z>=r*2.4-1.2&&z<r*2.4+1.2)return .4*(r+1);return 0}
 
 function initScene(){
-  renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
-  scene=new THREE.Scene();scene.background=new THREE.Color('#14070b');scene.fog=new THREE.Fog('#14070b',16,34);
-  camera=new THREE.PerspectiveCamera(55,1,.1,60);camera.position.set(0,5.6,10);camera.lookAt(0,4.6,-5);
-  scene.add(new THREE.AmbientLight('#ffe3c0',.75));
-  const pl=new THREE.PointLight('#ffd9a0',.9,40);pl.position.set(0,9,4);scene.add(pl);
-  const wall=lam('#4a0f1c'),floor=lam('#240a10');
-  scene.add(box(30,.2,30,floor,0,-.1,2));
-  scene.add(box(30,16,.4,wall,0,7,SZ-.4));
-  scene.add(box(.4,16,30,wall,-12,7,2));scene.add(box(.4,16,30,wall,12,7,2));
-  scene.add(box(SW+.8,SH+.8,.3,lam('#0c0c0c'),0,SCY,SZ-.1));
-  for(let r=0;r<3;r++){scene.add(box(18,.4*(r+1),2.1,lam('#2e0d15'),0,.2*(r+1)-.1,-1+r*2.2+.3))}
-  for(let i=0;i<18;i++){const s=seatPos(i);
-    scene.add(box(1.5,.5,1.4,lam('#8c1b30'),s.x,s.y+.25,s.z));
-    scene.add(box(1.5,1.3,.3,lam('#8c1b30'),s.x,s.y+1,s.z+.6))}
-  scene.add(avatars);
-  addEventListener('resize',resize);resize();requestAnimationFrame(tick)}
+  cvs=$('c');renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  scene=new THREE.Scene();scene.background=new THREE.Color('#14070b');scene.fog=new THREE.Fog('#14070b',18,40);
+  camera=new THREE.PerspectiveCamera(75,1,.05,60);camera.rotation.order='YXZ';
+  scene.add(new THREE.AmbientLight('#ffe3c0',.85));
+  [[0,9,-6],[0,9,6]].forEach(p=>{const l=new THREE.PointLight('#ffd9a0',.7,30);l.position.set(...p);scene.add(l)});
+  const wall=lam('#4a0f1c');
+  scene.add(box(26,.2,26,lam('#240a10'),0,-.1,0),box(26,.2,26,lam('#1a0609'),0,12.1,0));
+  scene.add(box(26,13,.4,wall,0,6,-12.8),box(26,13,.4,wall,0,6,12.8),box(.4,13,26,wall,-13,6,0),box(.4,13,26,wall,13,6,0));
+  scene.add(box(SW+.8,SH+.8,.3,lam('#0c0c0c'),0,SY,SZ-.1));
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(SW,SH),new THREE.MeshBasicMaterial({color:'#15151c'}))).children;
+  scene.children[scene.children.length-1].position.set(0,SY,SZ+.01);
+  for(let r=0;r<4;r++)scene.add(box(19,.4*(r+1),2.4,lam('#2e0d15'),0,.2*(r+1),r*2.4));
+  seats.forEach(s=>{scene.add(box(1.5,.5,1.3,lam('#8c1b30'),s.x,s.top-.25,s.z),box(1.5,1.2,.25,lam('#8c1b30'),s.x,s.top+.6,s.z+.6))});
+  clock=new THREE.Clock();
+  addEventListener('resize',resize);resize();
+  setInterval(sendPos,100);requestAnimationFrame(tick)}
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 
-function resize(){const W=innerWidth,H=innerHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();
-  const P=(x,y)=>{const v=new THREE.Vector3(x,y,SZ).project(camera);return[(v.x+1)/2*W,(1-v.y)/2*H]};
-  const a=P(-SW/2,SCY+SH/2),b=P(SW/2,SCY-SH/2),s=$('screen').style;
-  s.left=a[0]+'px';s.top=a[1]+'px';s.width=(b[0]-a[0])+'px';s.height=(b[1]-a[1])+'px'}
-
+/* ---------- аватары ---------- */
 function label(text){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
   x.fillStyle='#000a';x.fillRect(0,8,256,48);x.font='bold 30px Georgia';x.fillStyle='#fff';x.textAlign='center';x.fillText(text,128,43);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(2.4,.6,1);sp.renderOrder=9;return sp}
-
-function mkAvatar(p){const S=SKINS[p.s]||SKINS[0],g=new THREE.Group();
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(1.5,.375,1);sp.renderOrder=9;return sp}
+function mkAvatar(p){const S=SKINS[p.s]||SKINS[0],g=new THREE.Group(),u=U;
   const fc=document.createElement('canvas');fc.width=fc.height=8;drawFace(fc,S);
-  const ft=new THREE.CanvasTexture(fc);ft.magFilter=THREE.NearestFilter;ft.minFilter=THREE.NearestFilter;
-  const h=lam(S.hair),head=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),[h,h,h,lam(S.skin),h,new THREE.MeshLambertMaterial({map:ft})]);
-  head.position.y=1.6;g.add(head);
-  g.add(box(.8,1.2,.4,lam(S.shirt),0,.6,0));
-  const ax=.4+S.arm/2;
-  g.add(box(S.arm,1.2,.4,lam(S.skin),-ax,.6,0),box(S.arm,1.2,.4,lam(S.skin),ax,.6,0));
-  [-.2,.2].forEach(x=>{g.add(box(.4,.4,.9,lam(S.pants),x,-.2,-.45),box(.4,.8,.4,lam(S.pants),x,-.6,-.9))});
-  const t=label(p.n);t.position.y=2.6;g.add(t);g.userData.head=head;return g}
+  const ft=new THREE.CanvasTexture(fc);ft.magFilter=ft.minFilter=THREE.NearestFilter;
+  const h=lam(S.hair),head=new THREE.Mesh(new THREE.BoxGeometry(8*u,8*u,8*u),[h,h,h,lam(S.skin),h,new THREE.MeshLambertMaterial({map:ft})]);
+  head.position.y=28*u;g.add(head,box(8*u,12*u,4*u,lam(S.shirt),0,18*u,0));
+  const limb=(w,x,y,c)=>{const pv=new THREE.Group();pv.position.set(x,y,0);pv.add(box(w*u,12*u,4*u,lam(c),0,-6*u,0));g.add(pv);return pv};
+  const aw=S.arm,ax=(4+aw/2)*u;
+  const a=[limb(aw,-ax,24*u,S.skin),limb(aw,ax,24*u,S.skin)],l=[limb(4,-2*u,12*u,S.pants),limb(4,2*u,12*u,S.pants)];
+  const t=label(p.n);t.position.y=2.15;g.add(t);
+  g.userData={head,a,l,phase:0,amp:0,sit:false};return g}
 
-function render(list){roster=list;avatars.remove(...avatars.children);bodies={};
-  list.slice(0,18).forEach((p,i)=>{const s=seatPos(i),g=mkAvatar(p);g.userData.base=s.y+.5;g.userData.i=i;
-    g.position.set(s.x,s.y+.5,s.z+.15);avatars.add(g);bodies[p.id]=g});}
+const av={},R={};
+function applyRoster(list){
+  list.forEach(p=>{if(p.id===myId||av[p.id])return;const g=mkAvatar(p);g.position.set(0,0,-5);scene.add(g);av[p.id]=g;R[p.id]={x:0,y:0,z:-5,r:0,p:0,sit:-1}});
+  Object.keys(av).forEach(id=>{if(!list.some(p=>p.id===id)){scene.remove(av[id]);delete av[id];delete R[id]}})}
 
-function tick(t){t/=1000;
-  for(const id in bodies){const g=bodies[id],b=g.userData.base,i=g.userData.i;
-    let y=b+Math.sin(t*1.6+i)*.03;
-    if(hop[id]!==undefined){const d=t-hop[id];if(d<.31)y+=Math.sin(d*10)*.45;else delete hop[id]}
-    g.position.y=y;g.userData.head.rotation.y=Math.sin(t*.7+i*2)*.25}
-  renderer.render(scene,camera);requestAnimationFrame(tick)}
+/* ---------- игрок ---------- */
+const me={x:(Math.random()-.5)*10,y:0,z:-5,vy:0,yaw:0,pitch:0,sit:-1};
+const kd={};let locked=false,typing=false,sitOK=0;
+function blocked(x,z){
+  if(Math.abs(x)>12.2||z<-10.8||z>11.8)return true;
+  if(ground(x,z)-me.y>.65)return true;
+  for(const s of seats)if(Math.abs(x-s.x)<.78&&Math.abs(z-s.z)<.7)return true;
+  return false}
+function nearSeat(){let b=-1,bd=2.3;seats.forEach((s,i)=>{const d=Math.hypot(me.x-s.x,me.z-s.z);
+  if(d<bd&&!Object.values(R).some(q=>q.sit===i)){bd=d;b=i}});return b}
+function useE(){
+  if(me.sit>=0){const s=seats[me.sit];me.x=s.x;me.z=s.z-.95;me.y=ground(me.x,me.z);me.sit=-1;me.vy=0;return}
+  const i=nearSeat();if(i<0)return;const s=seats[i];me.sit=i;me.x=s.x;me.z=s.z+.05;me.y=s.top-.66+.06;me.vy=0}
 
-/* ---------- UI ---------- */
-function code4(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
-function err(t){$('err').textContent=t}
+function update(dt){
+  if(me.sit<0&&locked&&!typing){
+    const f=(kd.KeyW?1:0)-(kd.KeyS?1:0),r=(kd.KeyD?1:0)-(kd.KeyA?1:0),n=Math.hypot(f,r)||1,sp=(kd.ShiftLeft?7:4.2)*dt/n;
+    const dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*r)*sp,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*r)*sp;
+    if(!blocked(me.x+dx,me.z))me.x+=dx;if(!blocked(me.x,me.z+dz))me.z+=dz;
+    if(kd.Space&&me.y<=ground(me.x,me.z)+.01)me.vy=6.2}
+  if(me.sit<0){me.vy-=18*dt;me.y+=me.vy*dt;const g=ground(me.x,me.z);if(me.y<=g){me.y=g;me.vy=0}}
+  camera.position.set(me.x,me.y+1.6,me.z);camera.rotation.set(me.pitch,me.yaw,0)}
+
+function updateRemote(dt){
+  for(const id in av){const g=av[id],s=R[id],d=g.userData,k=Math.min(1,dt*12);
+    const ox=g.position.x,oz=g.position.z;
+    g.position.x+=(s.x-ox)*k;g.position.y+=(s.y-g.position.y)*k;g.position.z+=(s.z-oz)*k;
+    const dr=Math.atan2(Math.sin(s.r-g.rotation.y),Math.cos(s.r-g.rotation.y));g.rotation.y+=dr*k;
+    d.head.rotation.x=s.p;d.sit=s.sit>=0;
+    const sp=Math.hypot(g.position.x-ox,g.position.z-oz)/Math.max(dt,.001);
+    d.amp+=((d.sit?0:Math.min(1,sp/2.5))-d.amp)*.2;d.phase+=sp*dt*4.5;
+    const sw=Math.sin(d.phase)*.8*d.amp;
+    if(d.sit){d.l[0].rotation.x=d.l[1].rotation.x=Math.PI/2;d.a[0].rotation.x=d.a[1].rotation.x=.9}
+    else{d.l[0].rotation.x=sw;d.l[1].rotation.x=-sw;d.a[0].rotation.x=-sw;d.a[1].rotation.x=sw}}}
+
+/* ---------- экран в мире: видео «приклеено» к 3D-экрану ---------- */
+const SWd=1280,SHd=720;
+function homog(d){const S=[[0,0],[SWd,0],[SWd,SHd],[0,SHd]],A=[];
+  for(let i=0;i<4;i++){const[x,y]=S[i],[X,Y]=d[i];A.push([x,y,1,0,0,0,-x*X,-y*X,X],[0,0,0,x,y,1,-x*Y,-y*Y,Y])}
+  for(let c=0;c<8;c++){let m=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[m][c]))m=r;[A[c],A[m]]=[A[m],A[c]];
+    for(let r=0;r<8;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<9;k++)A[r][k]-=f*A[c][k]}}
+  return A.map((r,i)=>r[8]/r[i])}
+const corners=[[-SW/2,SY+SH/2],[SW/2,SY+SH/2],[SW/2,SY-SH/2],[-SW/2,SY-SH/2]];
+function updateScreen(){camera.updateMatrixWorld();const pts=[];let ok=true;
+  for(const[x,y]of corners){const v=new THREE.Vector3(x,y,SZ);
+    if(v.clone().applyMatrix4(camera.matrixWorldInverse).z>-.15){ok=false;break}
+    v.project(camera);pts.push([(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight])}
+  const s=$('screen');if(!ok){s.style.visibility='hidden';return}
+  const h=homog(pts);s.style.transform='matrix3d('+[h[0],h[3],0,h[6],h[1],h[4],0,h[7],0,0,1,0,h[2],h[5],0,1].join(',')+')';
+  s.style.visibility='visible'}
+
+function tick(){const dt=Math.min(clock.getDelta(),.1);
+  update(dt);updateRemote(dt);renderer.render(scene,camera);updateScreen();
+  const p=$('prompt');if(me.sit>=0){p.textContent='E — встать';p.style.display='block'}
+  else if(locked&&nearSeat()>=0){p.textContent='E — сесть';p.style.display='block'}else p.style.display='none';
+  requestAnimationFrame(tick)}
+
+/* ---------- ввод ---------- */
+document.addEventListener('keydown',e=>{
+  if(document.activeElement&&document.activeElement.tagName==='INPUT'&&document.activeElement.id!=='msg')return;
+  if(typing)return;
+  kd[e.code]=true;
+  if(e.code==='Space'&&locked)e.preventDefault();
+  if(e.code==='KeyE'&&locked&&!e.repeat)useE();
+  if(e.code==='Enter'&&locked){e.preventDefault();typing=true;document.exitPointerLock();const m=$('msg');m.style.display='block';m.focus()}});
+document.addEventListener('keyup',e=>{kd[e.code]=false});
+document.addEventListener('mousemove',e=>{if(!locked)return;me.yaw-=e.movementX*.0022;me.pitch=Math.max(-1.5,Math.min(1.5,me.pitch-e.movementY*.0022))});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cvs;document.body.classList.toggle('locked',locked);if(!locked)for(const k in kd)kd[k]=false});
+function lock(){try{cvs.requestPointerLock()}catch(e){}}
+$('start').onclick=lock;
+$('msg').onkeydown=e=>{if(e.key!=='Enter')return;const t=e.target.value.trim();
+  if(t){say(t,myName);send({t:'chat',name:myName,text:t})}
+  e.target.value='';e.target.style.display='none';e.target.blur();typing=false;lock()};
+$('msg').onblur=()=>{const m=$('msg');m.style.display='none';typing=false};
+
 function say(t,who){const d=document.createElement('div');d.innerHTML=who?'<b></b> <span></span>':'<span class="sys"></span>';
   if(who){d.firstChild.textContent=who;d.lastChild.textContent=t}else d.firstChild.textContent=t;
-  $('log').appendChild(d);$('log').scrollTop=1e9}
-function enter(){$('lobby').style.display='none';$('hall').style.display='block';$('roomCode').textContent=code;initScene()}
+  const l=$('log');l.appendChild(d);while(l.children.length>6)l.removeChild(l.firstChild);
+  setTimeout(()=>d.remove(),14000)}
 
 /* ---------- сеть ---------- */
+function code4(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function err(t){$('err').textContent=t}
+function enter(){$('lobby').style.display='none';$('hall').style.display='block';$('roomCode').textContent=code;initScene()}
 function myRoster(){return[{id:'host',n:myName,s:mySkin}].concat(Object.values(people))}
-function pushRoster(){const l=myRoster();render(l);send({t:'roster',list:l})}
+function pushRoster(){const l=myRoster();applyRoster(l);send({t:'roster',list:l})}
 function send(m,except){const s=JSON.stringify(m);
   if(isHost)conns.forEach(c=>c!==except&&c.open&&c.send(s));else if(hostConn&&hostConn.open)hostConn.send(s)}
+let last='';function sendPos(){if(!myId)return;const r=n=>Math.round(n*100)/100;
+  const m={t:'p',id:myId,x:r(me.x),y:r(me.y),z:r(me.z),r:r(me.yaw),p:r(me.pitch),sit:me.sit};const k=JSON.stringify(m);
+  if(k!==last||Date.now()%1000<100){last=k;send(m)}}
 
 function onMsg(m,from){
   if(m.t==='hello'&&isHost){people[from.peer]={id:from.peer,n:m.name,s:m.skin};
-    from.send(JSON.stringify({t:'sync',src:current}));say(m.name+' занял место');pushRoster();return}
+    from.send(JSON.stringify({t:'sync',src:current}));say(m.name+' зашёл в зал');pushRoster();return}
   if(isHost)send(m,from);
-  if(m.t==='roster')render(m.list);
+  if(m.t==='p'){const s=R[m.id];if(s)Object.assign(s,{x:m.x,y:m.y,z:m.z,r:m.r,p:m.p,sit:m.sit})}
+  else if(m.t==='roster')applyRoster(m.list);
   else if(m.t==='sync'){if(m.src)play(m.src,false)}
-  else if(m.t==='chat'){say(m.text,m.name);hop[m.id]=performance.now()/1000}
+  else if(m.t==='chat')say(m.text,m.name)
   else if(m.t==='load'){play(m.src,false);say('Включили новое видео')}
   else if(m.t==='play')remote(()=>setTimeTo(m.time,true))
   else if(m.t==='pause')remote(()=>setTimeTo(m.time,false))}
 function wire(c){conns.push(c);c.on('data',d=>onMsg(JSON.parse(d),c));
   c.on('close',()=>{conns=conns.filter(x=>x!==c);const p=people[c.peer];if(p){delete people[c.peer];say(p.n+' ушёл');pushRoster()}})}
-
 function createRoom(){isHost=true;code=code4();myId='host';peer=new Peer(PFX+code);
-  peer.on('open',()=>{enter();pushRoster();say('Зал создан. Отправь друзьям код '+code+' и ссылку на эту страницу.')});
+  peer.on('open',()=>{enter();pushRoster();say('Зал создан. Код: '+code+'. Отправь его друзьям.')});
   peer.on('connection',wire);
   peer.on('error',e=>{if(e.type==='unavailable-id')createRoom();else err('Ошибка сети: '+e.type)})}
 function joinRoom(c){code=c.toUpperCase();peer=new Peer();
-  peer.on('open',id=>{myId=id;hostConn=peer.connect(PFX+code,{reliable:true});
-    hostConn.on('open',()=>{enter();hostConn.send(JSON.stringify({t:'hello',name:myName,skin:mySkin}));say('Ты в зале '+code)});
-    hostConn.on('data',d=>onMsg(JSON.parse(d)));
-    hostConn.on('close',()=>say('Хост закрыл зал'));
+  peer.on('open',id=>{hostConn=peer.connect(PFX+code,{reliable:true});
+    hostConn.on('open',()=>{myId=id;enter();hostConn.send(JSON.stringify({t:'hello',name:myName,skin:mySkin}));say('Ты в зале '+code)});
+    hostConn.on('data',d=>onMsg(JSON.parse(d)));hostConn.on('close',()=>say('Хост закрыл зал'));
     setTimeout(()=>{if(!hostConn.open)err('Зал не найден. Проверь код.')},6000)});
   peer.on('error',e=>err(e.type==='peer-unavailable'?'Зал не найден. Проверь код.':'Ошибка сети: '+e.type))}
 
@@ -201,18 +275,18 @@ function play(src,announce){current=src;const p=parse(src),s=$('screen');s.inner
     if(window.YT&&YT.Player)mk();else{window.onYouTubeIframeAPIReady=mk;if(!document.getElementById('ytapi')){const t=document.createElement('script');t.id='ytapi';t.src='https://www.youtube.com/iframe_api';document.head.appendChild(t)}}}
   else if(p.k==='tw'){const f=document.createElement('iframe');f.allowFullscreen=true;
     f.src='https://player.twitch.tv/?'+(p.c?'channel='+p.c:'video='+p.v)+'&parent='+location.hostname;s.appendChild(f);
-    say('Twitch играет без синхронизации паузы — у каждого свой плеер.')}
+    say('Twitch без синхронизации паузы — у каждого свой плеер.')}
   else if(p.k==='vid'){const v=document.createElement('video');v.src=p.u;v.controls=true;v.playsInline=true;s.appendChild(v);vid=v;
     v.onplay=()=>!quiet&&send({t:'play',time:v.currentTime});v.onpause=()=>!quiet&&send({t:'pause',time:v.currentTime})}
   else{const f=document.createElement('iframe');f.src=p.u;f.allowFullscreen=true;s.appendChild(f);
-    say('Многие сайты запрещают показ внутри чужой страницы. Если экран пустой — используй YouTube, Twitch или прямую ссылку на видео.')}
+    say('Многие сайты запрещают показ внутри чужой страницы. Используй YouTube, Twitch или ссылку на видео.')}
   if(announce)send({t:'load',src})}
 function ytState(e){if(quiet||!yt)return;const t=yt.getCurrentTime();
   if(e.data===1)send({t:'play',time:t});else if(e.data===2)send({t:'pause',time:t})}
 function remote(fn){quiet=true;fn();setTimeout(()=>quiet=false,700)}
 function setTimeTo(t,go){
   if(kind==='yt'&&ytReady){if(Math.abs(yt.getCurrentTime()-t)>1.5)yt.seekTo(t,true);go?yt.playVideo():yt.pauseVideo()}
-  else if(kind==='vid'&&vid){if(Math.abs(vid.currentTime-t)>1.5)vid.currentTime=t;go?vid.play().catch(()=>say('Нажми Play — браузер не даёт запускать звук сам.')):vid.pause()}}
+  else if(kind==='vid'&&vid){if(Math.abs(vid.currentTime-t)>1.5)vid.currentTime=t;go?vid.play().catch(()=>say('Нажми Play — браузер не запускает звук сам.')):vid.pause()}}
 
 /* ---------- кнопки ---------- */
 function needName(){myName=$('name').value.trim()||SKINS[mySkin].n+Math.floor(Math.random()*90+10)}
@@ -221,8 +295,6 @@ $('join').onclick=()=>{err('');needName();const c=$('code').value.trim();if(c.le
 $('load').onclick=()=>{const u=$('url').value.trim();if(!u)return;play(u,true);say('Ты включил видео')};
 $('url').onkeydown=e=>{if(e.key==='Enter')$('load').click()};
 $('copy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(code);say('Код скопирован: '+code)};
-$('chatForm').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();if(!t)return;
-  say(t,myName);hop[myId]=performance.now()/1000;send({t:'chat',id:myId,name:myName,text:t});$('msg').value=''};
 </script>
 </body>
 </html>
