@@ -24,6 +24,9 @@ button.ghost{background:transparent;color:var(--ivory);border:1px solid var(--li
 .skin{background:var(--velvet2);border:2px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer;color:var(--ivory)}
 .skin canvas{display:block;width:72px;height:72px;image-rendering:pixelated;margin:0 auto 6px}
 .skin.on{border-color:var(--gold);box-shadow:0 0 18px rgba(230,182,85,.35)}
+#rooms{max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:6px;text-align:left}
+.room-row{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--velvet2);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.room-row span{word-break:break-word}.empty{color:var(--mute);text-align:center;padding:10px}
 #hall{position:absolute;inset:0;display:none}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #screen{position:fixed;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:#000;z-index:2;visibility:hidden;overflow:hidden}
@@ -57,10 +60,10 @@ body:not(.locked) .chat{display:none}
       <button class="skin" data-s="1"><canvas width="8" height="8"></canvas>Алекс</button>
     </div>
     <input id="name" placeholder="Твоё имя" maxlength="14" autocomplete="off">
-    <button id="create">Создать зал</button>
-    <div class="or">или войти по коду</div>
-    <input id="code" placeholder="Код зала, например K7QX" maxlength="6" autocomplete="off">
-    <button class="ghost" id="join">Войти в зал</button>
+    <input id="title" placeholder="Название комнаты (необязательно)" maxlength="24" autocomplete="off">
+    <button id="create">Создать комнату</button>
+    <div class="or">Комнаты онлайн <span id="status"></span></div>
+    <div id="rooms"></div>
     <div id="err" role="alert"></div>
   </div>
 </section>
@@ -69,10 +72,9 @@ body:not(.locked) .chat{display:none}
   <canvas id="c"></canvas>
   <div id="screen"><div class="hint">Экран выключен.<br>Нажми Esc, вставь ссылку сверху и жми «Включить».</div></div>
   <div class="top">
-    <span class="room">Зал: <b id="roomCode"></b></span>
+    <span class="room"><b id="roomCode"></b></span>
     <input id="url" placeholder="Ссылка: YouTube, Twitch или .mp4" autocomplete="off">
     <button id="load">Включить</button>
-    <button class="ghost" id="copy">Скопировать код</button>
   </div>
   <div id="cross"></div>
   <div id="prompt"></div>
@@ -83,10 +85,10 @@ body:not(.locked) .chat{display:none}
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const PFX='kinozal-v3-',U=.055,SW=16,SH=9,SY=5.8,SZ=-12;
+const U=.055,SW=16,SH=9,SY=5.8,SZ=-12;
 const SKINS=[
  {n:'Стив',skin:'#c68a64',hair:'#4b3621',shirt:'#2fa3b3',pants:'#3a3f9c',eye:'#4a3fa8',arm:4},
  {n:'Алекс',skin:'#e8b98f',hair:'#c0702d',shirt:'#5aa83c',pants:'#6b4a2b',eye:'#2f8a3c',arm:3}];
@@ -143,9 +145,6 @@ function mkAvatar(p){const S=SKINS[p.s]||SKINS[0],g=new THREE.Group(),u=U;
   g.userData={head,a,l,phase:0,amp:0,sit:false};return g}
 
 const av={},R={};
-function applyRoster(list){
-  list.forEach(p=>{if(p.id===myId||av[p.id])return;const g=mkAvatar(p);g.position.set(0,0,-5);scene.add(g);av[p.id]=g;R[p.id]={x:0,y:0,z:-5,r:0,p:0,sit:-1}});
-  Object.keys(av).forEach(id=>{if(!list.some(p=>p.id===id)){scene.remove(av[id]);delete av[id];delete R[id]}})}
 
 /* ---------- игрок ---------- */
 const me={x:(Math.random()-.5)*10,y:0,z:-5,vy:0,yaw:0,pitch:0,sit:-1};
@@ -227,42 +226,59 @@ function say(t,who){const d=document.createElement('div');d.innerHTML=who?'<b></
   const l=$('log');l.appendChild(d);while(l.children.length>6)l.removeChild(l.firstChild);
   setTimeout(()=>d.remove(),14000)}
 
-/* ---------- сеть ---------- */
-const ICE={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:openrelay.metered.ca:80'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
-function code4(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+/* ---------- сеть: MQTT через бесплатный публичный брокер, свой сервер не нужен ---------- */
+const NS='kzl-7f3a/',BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const rooms={};let mq=null,bi=0,roomTopic='',myCode='',hb=null,warned=false,tickN=0,last='';
+function rid(n){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<n;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function err(t){$('err').textContent=t}
-function enter(){$('lobby').style.display='none';$('hall').style.display='block';$('roomCode').textContent=code;initScene()}
-function myRoster(){return[{id:'host',n:myName,s:mySkin}].concat(Object.values(people))}
-function pushRoster(){const l=myRoster();applyRoster(l);send({t:'roster',list:l})}
-function send(m,except){const s=JSON.stringify(m);
-  if(isHost)conns.forEach(c=>c!==except&&c.open&&c.send(s));else if(hostConn&&hostConn.open)hostConn.send(s)}
-let last='';function sendPos(){if(!myId)return;const r=n=>Math.round(n*100)/100;
-  const m={t:'p',id:myId,x:r(me.x),y:r(me.y),z:r(me.z),r:r(me.yaw),p:r(me.pitch),sit:me.sit};const k=JSON.stringify(m);
-  if(k!==last||Date.now()%1000<100){last=k;send(m)}}
+function enter(){$('lobby').style.display='none';$('hall').style.display='block';initScene()}
+function send(m){if(!mq||!roomTopic||!mq.connected)return;m.f=myId;mq.publish(roomTopic,JSON.stringify(m))}
+function sendPos(){if(!myId||!roomTopic)return;const r=n=>Math.round(n*100)/100;
+  const m={t:'p',n:myName,s:mySkin,x:r(me.x),y:r(me.y),z:r(me.z),r:r(me.yaw),p:r(me.pitch),sit:me.sit},k=JSON.stringify(m);
+  if(k!==last||++tickN%10===0){last=k;send(m)}}
 
-function onMsg(m,from){
-  if(m.t==='hello'&&isHost){people[from.peer]={id:from.peer,n:m.name,s:m.skin};
-    from.send(JSON.stringify({t:'sync',src:current}));say(m.name+' зашёл в зал');pushRoster();return}
-  if(isHost)send(m,from);
-  if(m.t==='p'){const s=R[m.id];if(s)Object.assign(s,{x:m.x,y:m.y,z:m.z,r:m.r,p:m.p,sit:m.sit})}
-  else if(m.t==='roster')applyRoster(m.list);
-  else if(m.t==='sync'){if(m.src)play(m.src,false)}
-  else if(m.t==='chat')say(m.text,m.name)
-  else if(m.t==='load'){play(m.src,false);say('Включили новое видео')}
-  else if(m.t==='play')remote(()=>setTimeTo(m.time,true))
-  else if(m.t==='pause')remote(()=>setTimeTo(m.time,false))}
-function wire(c){conns.push(c);c.on('data',d=>onMsg(JSON.parse(d),c));
-  c.on('close',()=>{conns=conns.filter(x=>x!==c);const p=people[c.peer];if(p){delete people[c.peer];say(p.n+' ушёл');pushRoster()}})}
-function createRoom(){isHost=true;code=code4();myId='host';peer=new Peer(PFX+code,ICE);
-  peer.on('open',()=>{enter();pushRoster();say('Зал создан. Код: '+code+'. Отправь его друзьям.')});
-  peer.on('connection',wire);
-  peer.on('error',e=>{if(e.type==='unavailable-id')createRoom();else err('Ошибка сети: '+e.type)})}
-function joinRoom(c){code=c.toUpperCase();peer=new Peer(undefined,ICE);
-  peer.on('open',id=>{hostConn=peer.connect(PFX+code,{reliable:true});
-    hostConn.on('open',()=>{myId=id;enter();hostConn.send(JSON.stringify({t:'hello',name:myName,skin:mySkin}));say('Ты в зале '+code)});
-    hostConn.on('data',d=>onMsg(JSON.parse(d)));hostConn.on('close',()=>say('Хост закрыл зал'));
-    setTimeout(()=>{if(!hostConn.open)err('Зал не найден. Проверь код.')},6000)});
-  peer.on('error',e=>err(e.type==='peer-unavailable'?'Зал не найден. Проверь код.':'Ошибка сети: '+e.type))}
+function connect(){myCode=myCode||rid(6);myId=myId||'u'+rid(8);let ok=false;
+  $('status').textContent='· подключаюсь…';
+  mq=mqtt.connect(BROKERS[bi],{clientId:'kzl_'+myId+'_'+rid(3),keepalive:10,reconnectPeriod:2000,connectTimeout:8000,
+    will:{topic:NS+'rooms/'+myCode,payload:'',qos:0,retain:true}});
+  mq.on('connect',()=>{ok=true;$('status').textContent='· онлайн';mq.subscribe(NS+'rooms/+');if(roomTopic)mq.subscribe(roomTopic)});
+  mq.on('close',()=>{if(ok)$('status').textContent='· переподключаюсь…'});
+  mq.on('message',(t,buf)=>{
+    if(t.startsWith(NS+'rooms/')){const c=t.slice((NS+'rooms/').length);
+      if(!buf.length)delete rooms[c];else{try{rooms[c]=JSON.parse(buf.toString())}catch(e){}}
+      renderRooms();return}
+    if(t===roomTopic){let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(m&&m.f!==myId)onMsg(m)}});
+  setTimeout(()=>{if(!ok){mq.end(true);bi=(bi+1)%BROKERS.length;connect()}},8500)}
+
+function renderRooms(){const L=$('rooms');L.innerHTML='';const now=Date.now();
+  const list=Object.values(rooms).filter(r=>r&&r.code&&now-r.t<90000);
+  if(!list.length){const d=document.createElement('div');d.className='empty';d.textContent='Пока нет комнат. Создай первую!';L.appendChild(d);return}
+  list.forEach(r=>{const row=document.createElement('div');row.className='room-row';
+    const i=document.createElement('span');i.textContent=String(r.title)+' · хост '+String(r.host)+' · '+String(r.n)+' чел.';
+    const b=document.createElement('button');b.textContent='Войти';b.onclick=()=>joinRoom(r);row.append(i,b);L.appendChild(row)})}
+
+function startRoom(c,title){code=c;roomTopic=NS+'r/'+c;mq.subscribe(roomTopic);enter();$('roomCode').textContent=title}
+function createRoom(){needName();if(!mq||!mq.connected)return err('Нет связи с сервером, подожди пару секунд.');
+  isHost=true;const title=($('title').value.trim()||('Зал '+myName)).slice(0,24),topic=NS+'rooms/'+myCode;
+  startRoom(myCode,title);
+  const pub=()=>mq.publish(topic,JSON.stringify({code:myCode,title,host:myName,n:Object.keys(av).length+1,src:current,t:Date.now()}),{retain:true});
+  pub();hb=setInterval(pub,4000);addEventListener('beforeunload',()=>mq.publish(topic,'',{retain:true}));
+  say('Комната «'+title+'» открыта. Друзья увидят её в списке.')}
+function joinRoom(r){needName();if(!mq||!mq.connected)return err('Нет связи с сервером.');
+  isHost=false;startRoom(r.code,String(r.title));if(r.src)play(r.src,false);say('Ты в комнате «'+r.title+'»')}
+
+function dropAv(id){if(av[id]){scene.remove(av[id]);delete av[id];delete R[id]}}
+function ensureAvatar(m){if(av[m.f])return;const g=mkAvatar({n:String(m.n||'Гость').slice(0,14),s:m.s});
+  g.position.set(+m.x||0,+m.y||0,+m.z||0);scene.add(g);av[m.f]=g;R[m.f]={x:g.position.x,y:g.position.y,z:g.position.z,r:0,p:0,sit:-1,seen:Date.now()};
+  say(String(m.n||'Гость').slice(0,14)+' зашёл в зал')}
+function onMsg(m){
+  if(m.t==='p'){ensureAvatar(m);Object.assign(R[m.f],{x:+m.x||0,y:+m.y||0,z:+m.z||0,r:+m.r||0,p:+m.p||0,sit:m.sit|0,seen:Date.now()});return}
+  if(m.t==='chat')say(String(m.text).slice(0,200),String(m.name).slice(0,14));
+  else if(m.t==='load'){play(String(m.src),false);say('Включили новое видео')}
+  else if(m.t==='play')remote(()=>setTimeTo(+m.time,true))
+  else if(m.t==='pause')remote(()=>setTimeTo(+m.time,false))}
+setInterval(()=>{const n=Date.now();for(const id in R)if(n-R[id].seen>5000)dropAv(id);
+  renderRooms();if(roomTopic&&!isHost&&!warned&&!rooms[code]){warned=true;say('Хост закрыл комнату. Видео и герои могут пропасть.')}},5000);
 
 /* ---------- плеер ---------- */
 function parse(u){u=u.trim();let m;
@@ -291,11 +307,10 @@ function setTimeTo(t,go){
 
 /* ---------- кнопки ---------- */
 function needName(){myName=$('name').value.trim()||SKINS[mySkin].n+Math.floor(Math.random()*90+10)}
-$('create').onclick=()=>{err('');needName();createRoom()};
-$('join').onclick=()=>{err('');needName();const c=$('code').value.trim();if(c.length<4)return err('Введи код из 4 символов');joinRoom(c)};
+$('create').onclick=()=>{err('');createRoom()};
 $('load').onclick=()=>{const u=$('url').value.trim();if(!u)return;play(u,true);say('Ты включил видео')};
 $('url').onkeydown=e=>{if(e.key==='Enter')$('load').click()};
-$('copy').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(code);say('Код скопирован: '+code)};
+connect();renderRooms();
 </script>
 </body>
 </html>
