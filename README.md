@@ -1,5 +1,6 @@
 # kinozal
 Онлайн интерактивный кино зал в стиле майнкрафта!
+Project by ERNUR Studios
 
 # 🎬 KinoRoom V 2.0 BIG UPDATE
 
