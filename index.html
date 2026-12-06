@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Кинозал 3D — смотрим вместе</title>
+<title>KinoRoom 3D — смотрим вместе</title>
 <style>
 :root{--bg:#14070b;--velvet:#4a0f1c;--velvet2:#2a0810;--gold:#e6b655;--ivory:#f5ead6;--mute:#b9a48a;--line:#5a2a33}
 *{box-sizing:border-box;margin:0}
@@ -44,7 +44,7 @@ body.locked #cross{display:block}
 body.locked #start{display:none}
 #keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;background:#14070bb3;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12.5px;color:var(--mute);text-align:center;white-space:nowrap;pointer-events:none}
 #keys b{color:var(--gold)}
-.menuBtn{position:absolute;bottom:10px;z-index:6;background:#14070bdd;color:var(--ivory);border:1px solid var(--gold);padding:8px 14px}
+.menuBtn{position:absolute;bottom:24px;z-index:6;background:#14070bdd;color:var(--ivory);border:1px solid var(--gold);padding:8px 14px}
 #btnSet{left:12px}#btnFs{right:12px}
 body.locked .menuBtn{display:none}
 .chat{position:absolute;left:12px;bottom:52px;width:320px;z-index:4;pointer-events:none}
@@ -63,12 +63,15 @@ body.locked #panel{display:none!important}
 .seg button.on,.tog.on{background:var(--gold);color:#2a1604}
 .row input[type=range]{width:170px;padding:0}.row span.v{width:34px;text-align:right;color:var(--mute)}
 .note{color:var(--mute);font-size:13px;margin-top:10px}
+.ver{color:var(--gold);font-weight:700;font-size:13px;letter-spacing:3px;text-transform:uppercase;margin:-2px 0 12px}
+#wm{position:fixed;right:8px;bottom:3px;z-index:3;font:10px/1.2 Georgia,serif;color:var(--mute);opacity:.65;pointer-events:none;letter-spacing:.3px}
 </style>
 </head>
 <body>
 
 <section class="lobby" id="lobby">
-  <h1>Кинозал 3D</h1>
+  <h1>KinoRoom 3D</h1>
+  <div class="ver">Версия 2.0 · BIG UPDATE</div>
   <p>Ходи по залу, садись на места и смотри видео вместе с друзьями.</p>
   <div class="box">
     <div class="skins">
@@ -111,6 +114,8 @@ body.locked #panel{display:none!important}
     <div style="margin-top:12px;text-align:right"><button id="btnClose">Закрыть</button></div></div>
 </section>
 
+<div id="wm">Project By ERNUR Studios</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -124,7 +129,7 @@ const HINT='<div class="hint">Экран выключен.<br>Нажми Esc, в
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- настройки ---------- */
-const DEF={q:1,fps:1,fov:80,sens:50,vol:80,spat:1,dark:1,opt:1,optMenu:1,tags:1};
+const DEF={q:1,fps:1,fov:80,sens:50,vol:80,spat:1,dark:1,opt:1,optMenu:1,tags:1,dbg:0};
 const S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem('kz_set')||'{}'))}catch(e){}
 function save(){try{localStorage.setItem('kz_set',JSON.stringify(S))}catch(e){}}
 const SCHEMA=[
@@ -137,7 +142,8 @@ const SCHEMA=[
  ['dark','Гасить свет в зале при видео','tog'],
  ['opt','Оптимизация: не рисовать экран, когда не смотришь на него','tog'],
  ['optMenu','Оптимизация: 30 FPS в меню (Esc)','tog'],
- ['tags','Показывать ники над героями','tog']];
+ ['tags','Показывать ники над героями','tog'],
+ ['dbg','Режим отладки: панель FPS и координат, клавиши B, L, P','tog']];
 function buildPanel(){const P=$('panelBody');P.innerHTML='';
   SCHEMA.forEach(([k,label,type,a,b])=>{const row=document.createElement('div');row.className='row';
     const l=document.createElement('label');l.textContent=label;row.appendChild(l);
@@ -223,7 +229,7 @@ function applyQ(){const q=S.q,dpr=devicePixelRatio||1;
   renderer.shadowMap.enabled=q===2;spot.castShadow=q===2;spot.visible=q===2;
   decor.visible=q>=1;sconce.forEach(l=>l.visible=q===2);ptL[2].visible=ptL[3].visible=q>=1;
   scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}
-function apply(){if(renderer){applyQ();camera.fov=S.fov;camera.updateProjectionMatrix()}applyVol()}
+function apply(){const hd=$('dbgHud');if(hd&&!S.dbg)hd.style.display='none';if(renderer){applyQ();camera.fov=S.fov;camera.updateProjectionMatrix()}applyVol()}
 
 /* ---------- аватары ---------- */
 function label(text){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
@@ -301,7 +307,7 @@ function updLocal(dt,t){const g=localAv;g.visible=me.view>0;if(!g.visible)return
 
 /* ---------- свет: в зале / в кино ---------- */
 let lk=1;
-function lights(dt){const dark=S.dark&&(current||sharing||streamFrom);lk+=((dark?.04:1)-lk)*Math.min(1,dt*2.2);
+function lights(dt){const dark=S.dark&&(current||sharing||streamFrom||(S.dbg&&window.__dbgDark));lk+=((dark?.04:1)-lk)*Math.min(1,dt*2.2);
   amb.intensity=.55*lk;ptL.forEach(l=>l.intensity=lk);spot.intensity=lk;sconce.forEach(l=>l.intensity=.6*lk);
   glow.intensity=(1-lk)*1.5;glowMats.forEach(m=>m.emissiveIntensity=.1+.9*lk)}
 
@@ -317,7 +323,7 @@ function updateScreen(){camera.updateMatrixWorld();const pts=[];let ok=true;
   for(const[x,y]of corners){const v=new THREE.Vector3(x,y,SZ);
     if(v.clone().applyMatrix4(camera.matrixWorldInverse).z>-.08){ok=false;break}
     v.project(camera);pts.push([(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight])}
-  const s=$('screen');holeMesh.material=ok?holeMat:darkMat;
+  const s=$('screen');holeMesh.material=ok?holeMat:darkMat;window.__scr=ok?'виден':'угол за камерой';
   if(!ok){s.style.visibility='hidden';return}
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
   const off=Math.max(...xs)<0||Math.min(...xs)>innerWidth||Math.max(...ys)<0||Math.min(...ys)>innerHeight;
@@ -328,7 +334,7 @@ function updateScreen(){camera.updateMatrixWorld();const pts=[];let ok=true;
 let lastR=0;
 function tick(now){requestAnimationFrame(tick);
   const cap=[30,60,0][S.fps],lim=(!locked&&S.optMenu)?30:cap;
-  if(lim&&now-lastR<1000/lim-2)return;const dt=Math.min((now-lastR)/1000,.1)||.016,t=now/1000;lastR=now;
+  if(lim&&now-lastR<1000/lim-2)return;const dt=Math.min((now-lastR)/1000,.1)||.016,t=now/1000;lastR=now;window.__f=(window.__f||0)+1;
   update(dt);updateRemote(dt,t);updLocal(dt,t);lights(dt);updListener();updateScreen();renderer.render(scene,camera);
   const p=$('prompt');
   if(me.sit>=0){p.textContent='E — встать';p.style.display='block'}
@@ -408,7 +414,7 @@ function startRoom(c,title){code=c;roomTopic=NS+'r/'+c;mq.subscribe(roomTopic);e
 function needName(){myName=$('name').value.trim()||SKINS[mySkin].n+Math.floor(Math.random()*90+10)}
 function createRoom(){needName();if(!mq||!mq.connected)return err('Нет связи с сервером, подожди пару секунд.');
   isHost=true;const title=($('title').value.trim()||('Зал '+myName)).slice(0,24),topic=NS+'rooms/'+myCode;startRoom(myCode,title);
-  const pub=()=>mq.publish(topic,JSON.stringify({code:myCode,title,host:myName,n:Object.keys(av).length+1,src:current,t:Date.now()}),{retain:true});
+  const pub=()=>mq.publish(topic,JSON.stringify({code:myCode,title,host:myName,n:Object.keys(av).filter(k=>k.slice(0,3)!=='bot').length+1,src:current,t:Date.now()}),{retain:true});
   pub();hb=setInterval(pub,4000);addEventListener('beforeunload',()=>mq.publish(topic,'',{retain:true}));
   say('Комната «'+title+'» открыта. Друзья увидят её в списке.')}
 function joinRoom(r){needName();if(!mq||!mq.connected)return err('Нет связи с сервером.');
@@ -522,6 +528,31 @@ $('load').onclick=()=>{const md=$('mode').value;
 $('off').onclick=()=>{stopScreen(true);say('Ты выключил экран')};
 $('url').onkeydown=e=>{if(e.key==='Enter')$('load').click()};
 connect();renderRooms();
+
+/* ================= РЕЖИМ ОТЛАДКИ (включается в настройках) ================= */
+let botsOn=false,pat=false;const DBG_TITLE='ОТЛАДКА';const BOTS=['bot1','bot2','bot3'];
+const PATTERN='<style>@keyframes mv{from{left:0}to{left:1250px}}</style><div style="position:absolute;inset:0;background:linear-gradient(90deg,#fff 0 14%,#ff0 0 28%,#0ff 0 42%,#0f0 0 57%,#f0f 0 71%,#f00 0 85%,#00f 0)"></div><div style="position:absolute;left:0;right:0;top:36%;text-align:center;font:bold 130px sans-serif;color:#000;background:#fffc">ТЕСТ 16:9</div><div style="position:absolute;top:0;bottom:0;width:30px;background:#000;animation:mv 4s linear infinite"></div><div style="position:absolute;left:0;top:0;width:90px;height:90px;background:#000"></div><div style="position:absolute;right:0;bottom:0;width:90px;height:90px;background:#000"></div>';
+function togglePat(){pat=!pat;if(pat){current=null;kind='dbg';$('screen').innerHTML=PATTERN;say('Тест-картинка включена, только у тебя (P — выключить)')}else clearScreen()}
+document.addEventListener('keydown',e=>{if(!locked||e.repeat||!S.dbg)return;
+  if(e.code==='KeyB'){botsOn=!botsOn;say('Боты (видны только тебе): '+(botsOn?'вкл':'выкл'))}
+  if(e.code==='KeyL'){window.__dbgDark=!window.__dbgDark;say('Свет: '+(window.__dbgDark?'темно (как в кино)':'как в зале'))}
+  if(e.code==='KeyP')togglePat()});
+setInterval(()=>{if(!renderer||$('hall').style.display!=='block')return;
+  if(!S.dbg||!botsOn){BOTS.forEach(id=>{if(av[id])dropAv(id)});return}
+  const t=performance.now()/1000,a=t*.7,dx=-8*Math.sin(a)*.7,dz=3.5*Math.cos(a)*.7,yaw=Math.atan2(-dx,-dz);
+  onMsg({f:'bot1',t:'p',n:'Бот-Бегун',s:0,x:8*Math.cos(a),y:0,z:-14+3.5*Math.sin(a),r:yaw,b:yaw,p:0,a:0,sit:-1,sh:0});
+  const q=seats[14];onMsg({f:'bot2',t:'p',n:'Бот-Зритель',s:1,x:q.x,y:q.top-.6,z:q.z+.05,r:0,b:0,p:.1,a:0,sit:14,sh:0});
+  const jy=Math.max(0,Math.sin(t*3));onMsg({f:'bot3',t:'p',n:'Бот-Прыгун',s:0,x:0,y:jy,z:9,r:t*.5,b:t*.5,p:0,a:jy>.08?1:0,sit:-1,sh:0})},100);
+(function(){const h=document.createElement('div');h.id='dbgHud';
+  h.style.cssText='position:fixed;right:10px;top:60px;z-index:9;background:#000b;color:#9f9;font:12px/1.5 monospace;padding:6px 10px;border-radius:6px;pointer-events:none;white-space:pre;display:none';
+  document.body.appendChild(h);let lastF=0;
+  setInterval(()=>{const f=window.__f||0,fps=f-lastF;lastF=f;
+    if(!S.dbg||$('hall').style.display!=='block'){h.style.display='none';return}
+    h.style.display='block';
+    h.textContent=DBG_TITLE+'\nFPS: '+fps+'\nXYZ: '+me.x.toFixed(1)+' '+me.y.toFixed(1)+' '+me.z.toFixed(1)+
+      '\nвид: '+['1-е лицо','3-е сзади','3-е спереди'][me.view]+'  место: '+me.sit+
+      '\nграфика: '+['низкая','средняя','высокая'][S.q]+'\nсвет: '+lk.toFixed(2)+'\nэкран: '+(window.__scr||'-')+
+      '\nигроков: '+(Object.keys(av).length+1)+' (боты: '+(botsOn?'вкл':'выкл')+')\n\nB — боты вкл/выкл\nL — свет/темнота\nP — тест-картинка\n(боты и картинка видны только тебе)'},1000)})();
 </script>
 </body>
 </html>
